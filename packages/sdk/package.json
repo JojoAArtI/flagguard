@@ -1,0 +1,16 @@
+{
+  "name": "@flagguard/sdk",
+  "version": "1.0.0",
+  "description": "Zero-dependency Flagsmith telemetry tracker and Express/Node middleware for FlagGuard per-flag & per-variant auto-rollback.",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./index.mjs",
+      "types": "./index.d.ts"
+    }
+  },
+  "keywords": ["flagsmith", "feature-flags", "canary", "rollback", "observability"],
+  "license": "MIT"
+}

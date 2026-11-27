@@ -1,0 +1,148 @@
+# FlagGuard + Self-Hosted Flagsmith + FlagShop Demo App
+# Run everything in 1 command: docker compose up --build
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+  FLAGSMITH_DOMAIN: ${FLAGSMITH_DOMAIN:-localhost:8000}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-flagguard-dev-secret-key-change-in-prod}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-flagguard-warehouse-secret}
+  ALLOW_REGISTRATION_WITHOUT_INVITE: ${ALLOW_REGISTRATION_WITHOUT_INVITE:-true}
+  PREVENT_SIGNUP: ${PREVENT_SIGNUP:-false}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  PROMETHEUS_ENABLED: 'true'
+  EXPERIMENTATION_ENABLED: 'true'
+
+volumes:
+  pgdata:
+  bootstrap_data:
+  flagguard_data:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 25
+      start_period: 15s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    command:
+      - migrate
+    environment:
+      <<: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command:
+      - serve
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ['CMD-SHELL', 'python -c "import urllib.request; urllib.request.urlopen(\"http://localhost:8000/health\")" || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    environment:
+      <<: *flagsmith-env
+    command: run-task-processor
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  seed:
+    build: ./seed
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      FLAGGUARD_WEBHOOK_URL: http://flagguard.local:3000/api/webhooks/flagsmith
+      FLAGGUARD_WEBHOOK_SECRET: ${FLAGGUARD_WEBHOOK_SECRET:-flagguard-webhook-secret}
+      BOOTSTRAP_FILE: /bootstrap/config.json
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:-demo@flagguard.dev}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-ToggleWars!2026#Safe}
+    volumes:
+      - bootstrap_data:/bootstrap
+    depends_on:
+      flagsmith:
+        condition: service_healthy
+
+  demo-app:
+    build: ./demo-app
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      FLAGSMITH_API_URL: http://flagsmith:8000/api/v1/
+      BOOTSTRAP_FILE: /bootstrap/config.json
+    volumes:
+      - bootstrap_data:/bootstrap:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  flagguard:
+    build: ./flagguard
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - flagguard.local
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      FLAGSMITH_URL: ${EXTERNAL_FLAGSMITH_URL:-http://flagsmith:8000}
+      FLAGSMITH_PUBLIC_URL: ${FLAGSMITH_PUBLIC_URL:-http://localhost:8000}
+      FLAGSMITH_API_TOKEN: ${FLAGSMITH_API_TOKEN:-}
+      DEMO_APP_URL: http://demo-app:4000
+      BOOTSTRAP_FILE: /bootstrap/config.json
+      DATA_FILE: /data/flagguard-state.json
+      FLAGGUARD_ADMIN_PASSWORD: ${FLAGGUARD_ADMIN_PASSWORD:-}
+      FLAGGUARD_API_KEY: ${FLAGGUARD_API_KEY:-}
+      FLAGGUARD_SESSION_SECRET: ${FLAGGUARD_SESSION_SECRET:-}
+      FLAGGUARD_WEBHOOK_SECRET: ${FLAGGUARD_WEBHOOK_SECRET:-flagguard-webhook-secret}
+      FLAGGUARD_ALERT_SECRET: ${FLAGGUARD_ALERT_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      AWS_REGION: ${AWS_REGION:-}
+      FLAGGUARD_DYNAMODB_TABLE: ${FLAGGUARD_DYNAMODB_TABLE:-}
+      FLAGGUARD_SNS_TOPIC_ARN: ${FLAGGUARD_SNS_TOPIC_ARN:-}
+      FLAGGUARD_EVENT_BUS: ${FLAGGUARD_EVENT_BUS:-}
+      FLAGGUARD_PUBLIC_URL: ${FLAGGUARD_PUBLIC_URL:-}
+      FLAGGUARD_LAMBDA_URL: ${FLAGGUARD_LAMBDA_URL:-}
+    volumes:
+      - bootstrap_data:/bootstrap:ro
+      - flagguard_data:/data
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      demo-app:
+        condition: service_started

@@ -1,0 +1,36 @@
+name: FlagGuard Canary Rollout Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      flag_name:
+        description: 'Flagsmith feature name to roll out progressively'
+        required: true
+        default: 'express_shipping_banner'
+      steps:
+        description: 'Comma-separated PERCENTAGE_SPLIT canary steps'
+        required: true
+        default: '10,25,50,100'
+      interval_seconds:
+        description: 'Seconds between canary steps'
+        required: true
+        default: '10'
+
+jobs:
+  guarded-rollout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Guarded Flagsmith Canary Rollout
+        env:
+          FLAGGUARD_URL: ${{ secrets.FLAGGUARD_URL }}
+          FLAGGUARD_API_KEY: ${{ secrets.FLAGGUARD_API_KEY }}
+        run: |
+          node cli/flagguard.mjs status
+          node cli/flagguard.mjs guard --flag "${{ inputs.flag_name }}" --max-error 5 --max-latency 450
+          node cli/flagguard.mjs rollout --flag "${{ inputs.flag_name }}" --steps "${{ inputs.steps }}" --interval "${{ inputs.interval_seconds }}"

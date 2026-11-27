@@ -1,0 +1,41 @@
+# Standalone FlagGuard Control Plane — Attach to Your Existing Self-Hosted Flagsmith
+#
+# Usage:
+#   EXTERNAL_FLAGSMITH_URL=https://flagsmith.mycompany.com \
+#   FLAGSMITH_API_TOKEN=fs_master_api_key \
+#   FLAGSMITH_ENVIRONMENT_KEY=ser_or_env_key \
+#   METRICS_ENDPOINT_URL=http://host.docker.internal:4000/metrics?format=json \
+#   docker compose -f docker-compose.flagguard.yml up -d --build
+
+volumes:
+  flagguard_data:
+
+services:
+  flagguard:
+    build: ./flagguard
+    restart: unless-stopped
+    ports:
+      - "${FLAGGUARD_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      FLAGSMITH_URL: ${EXTERNAL_FLAGSMITH_URL:?Set EXTERNAL_FLAGSMITH_URL to your Flagsmith API base URL}
+      FLAGSMITH_PUBLIC_URL: ${FLAGSMITH_PUBLIC_URL:-$EXTERNAL_FLAGSMITH_URL}
+      FLAGSMITH_API_TOKEN: ${FLAGSMITH_API_TOKEN:?Set FLAGSMITH_API_TOKEN (Organisation Master API Key)}
+      FLAGSMITH_ENVIRONMENT_KEY: ${FLAGSMITH_ENVIRONMENT_KEY:?Set FLAGSMITH_ENVIRONMENT_KEY}
+      DEMO_APP_URL: ${DEMO_APP_URL:-http://host.docker.internal:4000}
+      METRICS_ENDPOINT_URL: ${METRICS_ENDPOINT_URL:-}
+      DATA_FILE: /data/flagguard-state.json
+      FLAGGUARD_ADMIN_PASSWORD: ${FLAGGUARD_ADMIN_PASSWORD:-}
+      FLAGGUARD_API_KEY: ${FLAGGUARD_API_KEY:-}
+      FLAGGUARD_SESSION_SECRET: ${FLAGGUARD_SESSION_SECRET:-}
+      FLAGGUARD_WEBHOOK_SECRET: ${FLAGGUARD_WEBHOOK_SECRET:-flagguard-webhook-secret}
+      FLAGGUARD_ALERT_SECRET: ${FLAGGUARD_ALERT_SECRET:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      AWS_REGION: ${AWS_REGION:-}
+      FLAGGUARD_DYNAMODB_TABLE: ${FLAGGUARD_DYNAMODB_TABLE:-}
+      FLAGGUARD_SNS_TOPIC_ARN: ${FLAGGUARD_SNS_TOPIC_ARN:-}
+      FLAGGUARD_EVENT_BUS: ${FLAGGUARD_EVENT_BUS:-}
+      FLAGGUARD_PUBLIC_URL: ${FLAGGUARD_PUBLIC_URL:-}
+    volumes:
+      - flagguard_data:/data
