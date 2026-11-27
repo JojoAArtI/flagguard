@@ -54,7 +54,7 @@ FlagGuard packages that entire safety layer into one drop-in open-source toolkit
 ### Option 1: Full Local Stack (1 Command, Zero Cloud Accounts Required)
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/JojoAArtI/flagguard.git
 cd flagguard
 docker compose up --build
 ```
