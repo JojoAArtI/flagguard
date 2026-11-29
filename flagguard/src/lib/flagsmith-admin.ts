@@ -65,8 +65,116 @@ function resolveOptionValue(opt: RawMultivariateOption | undefined): string {
   return `option_${opt.id}`;
 }
 
+interface RawEnvironment {
+  id: number;
+  name: string;
+  api_key: string;
+  project: number | { id: number; name?: string };
+}
+
+interface RawProject {
+  id: number;
+  name: string;
+}
+
+interface RawOrganisation {
+  id: number;
+  name: string;
+}
+
+/**
+ * Discovers projectId, projectName, environmentId, and environmentName from Flagsmith
+ * when attaching FlagGuard standalone without a /bootstrap/config.json file.
+ * Mutates and returns `conn` so resolved IDs persist across engine ticks and canary rollouts.
+ */
+export async function resolveFlagsmithMetadata(
+  conn: FlagsmithConnectionConfig,
+  forceRefresh = false
+): Promise<FlagsmithConnectionConfig> {
+  if (!conn.flagsmithUrl || !conn.adminAuthHeader || !conn.environmentApiKey) {
+    throw new Error('Flagsmith connection requires flagsmithUrl, adminAuthHeader, and environmentApiKey.');
+  }
+
+  if (!forceRefresh && conn.projectId && conn.environmentId) {
+    return conn;
+  }
+
+  let envObj: RawEnvironment | null = null;
+
+  // Primary lookup: GET /api/v1/environments/{environment_api_key}/
+  try {
+    envObj = await flagsmithFetch<RawEnvironment>(
+      conn,
+      `/api/v1/environments/${encodeURIComponent(conn.environmentApiKey)}/`
+    );
+  } catch {
+    envObj = null;
+  }
+
+  // Fallback lookup: scan organisations -> projects -> environments matching api_key
+  if (!envObj?.id) {
+    const orgPayload = await flagsmithFetch<{ results?: RawOrganisation[] } | RawOrganisation[]>(
+      conn,
+      `/api/v1/organisations/?page_size=100`
+    );
+    const orgs = Array.isArray(orgPayload) ? orgPayload : orgPayload.results || [];
+    for (const org of orgs) {
+      const projPayload = await flagsmithFetch<{ results?: RawProject[] } | RawProject[]>(
+        conn,
+        `/api/v1/projects/?organisation=${org.id}&page_size=100`
+      );
+      const projects = Array.isArray(projPayload) ? projPayload : projPayload.results || [];
+      for (const proj of projects) {
+        const envListPayload = await flagsmithFetch<{ results?: RawEnvironment[] } | RawEnvironment[]>(
+          conn,
+          `/api/v1/environments/?project=${proj.id}&page_size=100`
+        );
+        const envs = Array.isArray(envListPayload) ? envListPayload : envListPayload.results || [];
+        const match = envs.find((e) => e.api_key === conn.environmentApiKey);
+        if (match) {
+          envObj = { ...match, project: { id: proj.id, name: proj.name } };
+          break;
+        }
+      }
+      if (envObj) break;
+    }
+  }
+
+  if (!envObj?.id) {
+    throw new Error(
+      `Could not resolve Flagsmith environment for API key "${conn.environmentApiKey.slice(0, 8)}...". Verify FLAGSMITH_ENVIRONMENT_KEY and FLAGSMITH_API_TOKEN.`
+    );
+  }
+
+  const projectId =
+    typeof envObj.project === 'object' ? envObj.project.id : Number(envObj.project);
+  if (!Number.isFinite(projectId) || projectId <= 0) {
+    throw new Error(`Resolved Flagsmith environment "${envObj.name}" (${envObj.id}) has no valid project ID.`);
+  }
+
+  conn.environmentId = envObj.id;
+  if (envObj.name) conn.environmentName = envObj.name;
+  conn.projectId = projectId;
+
+  if (typeof envObj.project === 'object' && envObj.project.name) {
+    conn.projectName = envObj.project.name;
+  } else {
+    try {
+      const proj = await flagsmithFetch<RawProject>(conn, `/api/v1/projects/${projectId}/`);
+      if (proj?.name) conn.projectName = proj.name;
+    } catch {
+      // Keep existing projectName if project detail fetch is restricted
+    }
+  }
+
+  return conn;
+}
+
 export async function fetchEnvironmentFlags(conn: FlagsmithConnectionConfig): Promise<FlagStateSummary[]> {
   if (!conn.environmentApiKey) return [];
+  if (!conn.projectId || !conn.environmentId) {
+    await resolveFlagsmithMetadata(conn);
+  }
 
   const [fsPayload, featuresPayload] = await Promise.all([
     flagsmithFetch<{ results?: RawFeatureState[] } | RawFeatureState[]>(
@@ -180,6 +288,9 @@ export async function setMultivariateVariantAllocation(
   variantValue: string,
   percentageAllocation: number
 ): Promise<FlagStateSummary> {
+  if (!conn.projectId || !conn.environmentId) {
+    await resolveFlagsmithMetadata(conn);
+  }
   const flags = await fetchEnvironmentFlags(conn);
   const target = flags.find((f) => f.name === featureName);
   if (!target) {
@@ -285,13 +396,18 @@ export async function updateCanarySegmentPercentage(
   featureName?: string
 ): Promise<void> {
   if (!conn.projectId || !conn.environmentId) {
-    return;
+    await resolveFlagsmithMetadata(conn);
+  }
+  if (!conn.projectId || !conn.environmentId) {
+    throw new Error('Cannot update canary segment: Flagsmith projectId and environmentId could not be resolved.');
   }
 
   const segmentId = featureName
     ? await ensureFlagCanarySegmentId(conn, featureName)
     : conn.canarySegmentId;
-  if (!segmentId) return;
+  if (!segmentId) {
+    throw new Error(`Cannot update canary segment for "${featureName || featureId}": failed to resolve or create segment.`);
+  }
 
   const segmentName = featureName ? `canary_${featureName}`.slice(0, 100) : 'canary_rollout';
 
@@ -364,11 +480,23 @@ export async function updateCanarySegmentPercentage(
 export async function testFlagsmithConnection(conn: FlagsmithConnectionConfig): Promise<{
   ok: boolean;
   flagCount: number;
+  projectId?: number | null;
+  environmentId?: number | null;
+  projectName?: string;
+  environmentName?: string;
   error?: string;
 }> {
   try {
+    await resolveFlagsmithMetadata(conn, true);
     const flags = await fetchEnvironmentFlags(conn);
-    return { ok: true, flagCount: flags.length };
+    return {
+      ok: true,
+      flagCount: flags.length,
+      projectId: conn.projectId,
+      environmentId: conn.environmentId,
+      projectName: conn.projectName,
+      environmentName: conn.environmentName,
+    };
   } catch (err) {
     return { ok: false, flagCount: 0, error: err instanceof Error ? err.message : String(err) };
   }

@@ -51,7 +51,7 @@ export function DocsTab({ flagsmithPublicUrl }: { flagsmithPublicUrl: string }) 
           How to use FlagGuard.
         </h2>
         <p className="mt-2 max-w-3xl text-[17px] leading-[1.47] text-[#707070]">
-          FlagGuard sits alongside self-hosted Flagsmith to protect standard flags, progressive canaries, and multivariate experiments with causal per-flag rollback attribution.
+          FlagGuard sits alongside self-hosted Flagsmith to protect standard flags, progressive canaries, and multivariate flag rollouts with causal per-flag operational rollback attribution.
         </p>
       </div>
 
@@ -95,12 +95,22 @@ export function DocsTab({ flagsmithPublicUrl }: { flagsmithPublicUrl: string }) 
             Drop-in Per-Flag &amp; Multivariate Telemetry
           </h3>
           <p className="mt-1.5 text-[15px] leading-[1.47] text-[#707070]">
-            Add <code className="text-[#1d1d1f]">packages/sdk</code> to any Node/Express service using <code className="text-[#1d1d1f]">@flagsmith/nodejs</code> to emit automatic per-flag cohort metrics.
+            Install <code className="text-[#1d1d1f]">packages/sdk</code> (zero runtime dependencies) into any Node/Express service using <code className="text-[#1d1d1f]">@flagsmith/nodejs</code> to emit automatic per-flag cohort metrics.
           </p>
         </div>
 
         <CopyBlock
-          title="3-Line Express / Node Middleware"
+          title="1. Install @flagguard/sdk & @flagsmith/nodejs"
+          code={`# Inside the FlagGuard repo or via local path:
+npm install ./packages/sdk @flagsmith/nodejs
+
+# Or copy into any standalone repository:
+npx degit JojoAArtI/flagguard/packages/sdk ./vendor/flagguard-sdk
+npm install ./vendor/flagguard-sdk @flagsmith/nodejs`}
+        />
+
+        <CopyBlock
+          title="2. 3-Line Express / Node Middleware"
           code={`import { createFlagGuardTracker, extractFlagsmithSnapshot } from '@flagguard/sdk';
 
 const tracker = createFlagGuardTracker({ serviceName: 'my-api' });
@@ -235,10 +245,13 @@ flagguard_flag_error_rate_pct{flag="checkout_cta_experiment",variant="one_click_
 
         <div className="grid gap-5 lg:grid-cols-2">
           <CopyBlock
-            title="Attach to Existing Self-Hosted Flagsmith"
+            title="Attach to Existing Self-Hosted Flagsmith (Required Auth)"
             code={`EXTERNAL_FLAGSMITH_URL=https://flagsmith.example.com \\
 FLAGSMITH_API_TOKEN=fs_master_key \\
 FLAGSMITH_ENVIRONMENT_KEY=ser_or_env_key \\
+FLAGGUARD_ADMIN_PASSWORD=$(openssl rand -base64 18) \\
+FLAGGUARD_API_KEY=$(openssl rand -hex 24) \\
+FLAGGUARD_ALERT_SECRET=$(openssl rand -hex 24) \\
 METRICS_ENDPOINT_URL=http://host.docker.internal:4000/metrics?format=json \\
 docker compose -f docker-compose.flagguard.yml up -d --build`}
           />

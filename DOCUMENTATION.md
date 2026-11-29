@@ -35,9 +35,10 @@ flowchart LR
 ## 2. Repository Structure
 
 ```text
-d:\jic
-├── docker-compose.yml                    # Full stack (Postgres, Flagsmith, Seed, Demo App, FlagGuard)
-├── docker-compose.flagguard.yml          # Standalone attach mode for an existing self-hosted Flagsmith
+d:\flagguard
+├── LICENSE                               # MIT License
+├── docker-compose.yml                    # Isolated local demo stack (Postgres, Flagsmith, Seed, Demo App, FlagGuard)
+├── docker-compose.flagguard.yml          # Standalone attach mode (enforces auth + auto-discovers Flagsmith IDs)
 ├── .env.example                          # Environment variable template
 ├── .github/workflows/flagguard-canary.yml# CI/CD canary rollout gate workflow
 ├── README.md                             # Quickstart & hackathon overview
@@ -74,6 +75,7 @@ d:\jic
     ├── package.json                      # Next.js 15, React 19, Lucide icons, AWS SDK v3, node:test
     ├── tests/
     │   ├── evaluator.test.ts             # Causal attribution, multivariate rollback & canary tests
+    │   ├── flagsmith-admin.test.ts       # Standalone attach metadata discovery & canary segment tests
     │   └── metrics-and-security.test.ts  # JSON/Prometheus cohort parsing, alert parsing, HMAC & SSRF tests
     └── src/
         ├── instrumentation.ts            # Starts FlagGuard background engine on Next.js boot
@@ -105,7 +107,7 @@ d:\jic
             ├── aws-control-plane.ts      # DynamoDB Query/Put, Lambda/ECS discovery, Alarms, SNS, EventBridge
             ├── engine.ts                 # Background 2.5s evaluator, multivariate rollback & canary stepper
             ├── evaluator.ts              # Pure guardrail & causal attribution decision engine
-            ├── flagsmith-admin.ts        # Flagsmith Management API v1 client (flags, variants, per-flag segments)
+            ├── flagsmith-admin.ts        # Flagsmith Management API v1 client (metadata discovery, flags, variants, per-flag segments)
             ├── metrics.ts                # Pluggable collectors (http_json, prometheus, cloudwatch)
             ├── metrics-parser.ts         # Pure JSON cohort & configurable Prometheus parser
             ├── notifier.ts               # SSRF-safe Slack, Discord & custom webhook incident notifications

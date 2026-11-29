@@ -18,6 +18,7 @@ export async function POST(req: Request) {
       adminToken?: string;
       environmentApiKey?: string;
       projectId?: number | null;
+      environmentId?: number | null;
       metricSourceType?: MetricSourceType;
       endpointUrl?: string;
       awsRegion?: string;
@@ -52,9 +53,16 @@ export async function POST(req: Request) {
           : `Api-Key ${body.adminToken}`;
     }
     if (body.environmentApiKey && !body.environmentApiKey.includes('••')) {
+      const changedEnvKey = body.environmentApiKey !== state.connection.environmentApiKey;
       state.connection.environmentApiKey = body.environmentApiKey;
+      if (changedEnvKey) {
+        state.connection.projectId = body.projectId ?? null;
+        state.connection.environmentId = body.environmentId ?? null;
+        state.connection.canarySegmentId = null;
+      }
     }
     if (body.projectId !== undefined) state.connection.projectId = body.projectId;
+    if (body.environmentId !== undefined) state.connection.environmentId = body.environmentId;
 
     if (body.metricSourceType) state.metricSource.type = body.metricSourceType;
     if (body.endpointUrl) state.metricSource.endpointUrl = body.endpointUrl;

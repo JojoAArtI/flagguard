@@ -2,7 +2,22 @@
 
 Zero-dependency telemetry & per-flag cohort attribution middleware for apps using `@flagsmith/nodejs` and **FlagGuard**.
 
-## 3-Line Integration (Express / Node.js)
+## 1. Install
+
+From a local clone of the FlagGuard repository:
+
+```bash
+npm install ./packages/sdk @flagsmith/nodejs
+```
+
+Or copy `packages/sdk/index.mjs` directly into your project (it has zero external runtime dependencies):
+
+```bash
+npx degit JojoAArtI/flagguard/packages/sdk ./vendor/flagguard-sdk
+npm install ./vendor/flagguard-sdk @flagsmith/nodejs
+```
+
+## 2. 3-Line Integration (Express / Node.js)
 
 ```js
 import express from 'express';

@@ -6,4 +6,5 @@ dist/
 .flagguard-data/
 .DS_Store
 *.pem
+/brag-output*/
 

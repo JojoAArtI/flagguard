@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { setFeatureEnabledByName, updateCanarySegmentPercentage } from '@/lib/flagsmith-admin';
+import {
+  fetchEnvironmentFlags,
+  setFeatureEnabledByName,
+  updateCanarySegmentPercentage,
+} from '@/lib/flagsmith-admin';
 import { isAuthenticatedRequest } from '@/lib/security';
 import { getState, saveState } from '@/lib/store';
 
@@ -23,7 +27,18 @@ export async function POST(req: Request) {
     }
 
     const state = getState();
-    const flag = state.flags.find((f) => f.name === body.featureName);
+    let flag = state.flags.find((f) => f.name === body.featureName);
+    if (!flag && state.connection.environmentApiKey) {
+      const liveFlags = await fetchEnvironmentFlags(state.connection);
+      state.flags = liveFlags;
+      flag = liveFlags.find((f) => f.name === body.featureName);
+    }
+    if (body.action === 'start' && !flag) {
+      return NextResponse.json(
+        { error: `Flag "${body.featureName}" not found in Flagsmith environment ${state.connection.environmentName}.` },
+        { status: 404 }
+      );
+    }
     let canary = state.canaryRollouts.find((c) => c.featureName === body.featureName);
 
     const validatedSteps =

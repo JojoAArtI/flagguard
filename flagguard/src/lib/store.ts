@@ -32,14 +32,19 @@ export function readBootstrapConnection(): Partial<FlagsmithConnectionConfig> {
     }
   }
 
+  const envProjectId = process.env.FLAGSMITH_PROJECT_ID ? Number(process.env.FLAGSMITH_PROJECT_ID) : null;
+  const envEnvironmentId = process.env.FLAGSMITH_ENVIRONMENT_ID
+    ? Number(process.env.FLAGSMITH_ENVIRONMENT_ID)
+    : null;
+
   return {
     flagsmithUrl: (process.env.FLAGSMITH_URL || 'http://localhost:8000').replace(/\/$/, ''),
     flagsmithPublicUrl: (process.env.FLAGSMITH_PUBLIC_URL || 'http://localhost:8000').replace(/\/$/, ''),
     adminAuthHeader: process.env.FLAGSMITH_API_TOKEN ? `Api-Key ${process.env.FLAGSMITH_API_TOKEN}` : '',
-    projectId: null,
-    projectName: 'FlagShop',
-    environmentId: null,
-    environmentName: 'Production',
+    projectId: Number.isFinite(envProjectId) ? envProjectId : null,
+    projectName: process.env.FLAGSMITH_PROJECT_NAME || 'Flagsmith Project',
+    environmentId: Number.isFinite(envEnvironmentId) ? envEnvironmentId : null,
+    environmentName: process.env.FLAGSMITH_ENVIRONMENT_NAME || 'Production',
     environmentApiKey: process.env.FLAGSMITH_ENVIRONMENT_KEY || '',
     canarySegmentId: null,
   };

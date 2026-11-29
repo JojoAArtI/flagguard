@@ -197,7 +197,7 @@ async function main() {
     },
     {
       name: 'checkout_cta_experiment',
-      description: 'Multivariate A/B experiment comparing control vs one_click_pay checkout flow',
+      description: 'Multivariate flag rollout comparing control vs one_click_pay checkout variants (monitored by FlagGuard per-variant health guardrails)',
       initial_value: 'control',
       default_enabled: true,
       type: 'MULTIVARIATE',

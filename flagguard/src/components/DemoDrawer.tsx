@@ -127,10 +127,10 @@ export function DemoDrawer({
 
           {/* Scenario 4 */}
           <div className="rounded-[20px] bg-[#f5f5f7] p-5 space-y-3">
-            <div className="text-[12px] font-medium text-[#0066cc]">Scenario 4 · Multivariate A/B Guardrail</div>
+            <div className="text-[12px] font-medium text-[#0066cc]">Scenario 4 · Multivariate Rollout Safety</div>
             <h3 className="font-display text-[19px] font-semibold text-[#1d1d1f]">Isolate Broken Variant</h3>
             <p className="text-[13px] leading-[1.45] text-[#707070]">
-              Splits <code className="text-[#1d1d1f]">checkout_cta_experiment</code> 50/50 between <code className="text-[#1d1d1f]">control</code> and <code className="text-[#1d1d1f]">one_click_pay</code>. FlagGuard detects failures in <code className="text-[#1d1d1f]">one_click_pay</code> and zeros ONLY that variant, keeping <code className="text-[#1d1d1f]">control</code> live.
+              Splits multivariate flag <code className="text-[#1d1d1f]">checkout_cta_experiment</code> 50/50 between <code className="text-[#1d1d1f]">control</code> and <code className="text-[#1d1d1f]">one_click_pay</code>. FlagGuard monitors per-variant 5xx/latency health and zeros ONLY <code className="text-[#1d1d1f]">one_click_pay</code>, keeping <code className="text-[#1d1d1f]">control</code> live.
             </p>
             <button
               onClick={async () => {
