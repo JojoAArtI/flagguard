@@ -248,10 +248,10 @@ export default function HomePage() {
 
   const tabs: Array<{ id: TabId; label: string; count?: number }> = [
     { id: 'overview', label: 'Overview' },
-    { id: 'aws', label: 'AWS Control Plane', count: state.aws?.bindings?.length || undefined },
-    { id: 'guardrails', label: 'Flags & Guardrails', count: state.flags.length },
-    { id: 'canaries', label: 'Canary Rollouts', count: activeCanariesCount || undefined },
-    { id: 'incidents', label: 'Incidents & Logs', count: state.incidents.length || undefined },
+    { id: 'aws', label: 'AWS Cloud', count: state.aws?.bindings?.length || undefined },
+    { id: 'guardrails', label: 'Guardrails', count: state.flags.length },
+    { id: 'canaries', label: 'Canaries', count: activeCanariesCount || undefined },
+    { id: 'incidents', label: 'Incidents', count: state.incidents.length || undefined },
     { id: 'integrations', label: 'Integrations' },
     { id: 'docs', label: 'Docs' },
   ];
@@ -260,37 +260,40 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col bg-white text-[#1d1d1f]">
       {/* Sticky Product Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-[#d6d6d6]/70 bg-[#fafafc]/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[52px] max-w-[1200px] items-center justify-between gap-4 px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               onClick={() => setActiveTab('overview')}
-              className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-[#1d1d1f]"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-[#1d1d1f]"
             >
-              <Shield className="h-4 w-4 stroke-[2]" />
-              FlagGuard
+              <Shield className="h-4 w-4 shrink-0 stroke-[2]" />
+              <span>FlagGuard</span>
             </button>
-            <span className="hidden rounded-[36px] bg-[#e8e8ed] px-2.5 py-0.5 text-[12px] text-[#474747] md:inline-block">
+            <span
+              title={`${state.connection.projectName} · ${state.connection.environmentName}`}
+              className="hidden max-w-[170px] shrink-0 truncate whitespace-nowrap rounded-full bg-[#e8e8ed] px-2.5 py-0.5 text-[11px] font-medium text-[#474747] xl:inline-block"
+            >
               {state.connection.projectName} · {state.connection.environmentName}
             </span>
           </div>
 
           {/* Primary Segmented Navigation */}
-          <nav className="hidden items-center gap-1 rounded-[980px] bg-[#e8e8ed]/70 p-1 lg:flex">
+          <nav className="hidden shrink-0 items-center gap-0.5 rounded-full bg-[#e8e8ed]/75 p-1 lg:flex">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 rounded-[980px] px-3.5 py-1 text-[13px] transition ${
-                    active ? 'bg-white font-medium text-[#1d1d1f]' : 'text-[#474747] hover:text-[#1d1d1f]'
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] transition xl:px-3 ${
+                    active ? 'bg-white font-medium text-[#1d1d1f] shadow-xs' : 'text-[#474747] hover:text-[#1d1d1f]'
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
-                      className={`numr rounded-full px-1.5 py-0.2 text-[11px] ${
-                        active ? 'bg-[#f5f5f7] text-[#1d1d1f]' : 'bg-white/70 text-[#707070]'
+                      className={`numr rounded-full px-1.5 py-0.5 text-[11px] leading-none ${
+                        active ? 'bg-[#f5f5f7] text-[#1d1d1f]' : 'bg-white/75 text-[#707070]'
                       }`}
                     >
                       {tab.count}
@@ -302,24 +305,24 @@ export default function HomePage() {
           </nav>
 
           {/* Right Product Controls */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={() => runAction('toggle_engine')}
-              className="hidden items-center gap-1.5 text-[12px] text-[#474747] hover:text-[#1d1d1f] sm:flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[12px] text-[#474747] transition hover:bg-[#e8e8ed]/70 hover:text-[#1d1d1f] sm:inline-flex"
               title="Toggle background guardrail evaluator"
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-2 w-2 shrink-0 rounded-full ${
                   state.engineRunning ? 'bg-[#0071e3]' : 'bg-[#b64400]'
                 }`}
               />
-              Engine {state.engineRunning ? 'Active' : 'Paused'}
+              <span>Engine {state.engineRunning ? 'Active' : 'Paused'}</span>
             </button>
             {state.auth?.required && (
               state.auth.authenticated ? (
                 <button
                   onClick={handleLogout}
-                  className="rounded-[980px] bg-[#e8e8ed] px-3 py-1 text-[12px] text-[#1d1d1f] hover:bg-[#d6d6d6]"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-[#e8e8ed] px-3 py-1.5 text-[12px] font-medium text-[#1d1d1f] transition hover:bg-[#d6d6d6]"
                 >
                   Sign Out
                 </button>
@@ -329,7 +332,7 @@ export default function HomePage() {
                     setAuthError(null);
                     setAuthModalOpen(true);
                   }}
-                  className="rounded-[980px] border border-[#1d1d1f]/80 px-3 py-1 text-[12px] text-[#1d1d1f] hover:bg-white"
+                  className="shrink-0 whitespace-nowrap rounded-full border border-[#1d1d1f]/25 bg-white px-3 py-1.5 text-[12px] font-medium text-[#1d1d1f] transition hover:border-[#1d1d1f]/60 hover:bg-[#f5f5f7]"
                 >
                   Admin Sign In
                 </button>
@@ -337,7 +340,7 @@ export default function HomePage() {
             )}
             <button
               onClick={() => setDemoOpen(true)}
-              className="rounded-[980px] bg-[#0071e3] px-3.5 py-1.5 text-[13px] text-white transition hover:bg-[#0077ed]"
+              className="shrink-0 whitespace-nowrap rounded-full bg-[#0071e3] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#0077ed]"
             >
               Demo Sandbox
             </button>
@@ -345,15 +348,15 @@ export default function HomePage() {
         </div>
 
         {/* Mobile / Tablet Tab Strip */}
-        <div className="flex gap-1 overflow-x-auto border-t border-[#d6d6d6]/50 px-4 py-2 lg:hidden">
+        <div className="flex gap-1.5 overflow-x-auto border-t border-[#d6d6d6]/50 px-4 py-2 lg:hidden">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 rounded-[980px] px-3 py-1 text-[12px] ${
-                  active ? 'bg-[#1d1d1f] text-white' : 'bg-[#f5f5f7] text-[#474747]'
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] ${
+                  active ? 'bg-[#1d1d1f] font-medium text-white' : 'bg-[#f5f5f7] text-[#474747]'
                 }`}
               >
                 {tab.label}
